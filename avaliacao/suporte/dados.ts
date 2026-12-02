@@ -10,6 +10,7 @@
 
 import type { NegocioDeTeste } from "../negocios";
 import { FAQS_ANTES } from "./faqs-antes";
+import { FAQS_CURTAS } from "./faqs-curtas";
 
 const VIDEO = "https://app.maisasecretary.com.br/tutorial/whatsapp-codigo-iphone.mp4";
 
@@ -144,11 +145,15 @@ export const RESPOSTAS = { antes: FAQS_ANTES, depois: FAQS_DEPOIS, editadas: Obj
 
 /* ───────────────────────────── o negócio ───────────────────────────── */
 
+/** `curta` (02/12/2026): o mesmo cadastro do `depois`, com as respostas prontas encurtadas e as
+ *  boas-vindas curtas. O prompt curto não é dado: ele vem do código da branch que roda o ensaio. */
+export type Variante = "antes" | "depois" | "curta";
+
 const SERVICO_ANTES = "Conversar com o Bruno";
 const SERVICO_DEPOIS = "Conversa com o Bruno, nosso especialista";
 
-function conta(variante: "antes" | "depois"): NegocioDeTeste {
-  const depois = variante === "depois";
+function conta(variante: Variante): NegocioDeTeste {
+  const depois = variante !== "antes";
   return {
     chave: `suporte-${variante}` as never,
     negocio: { nome: depois ? "suporte da maisa" : "maisa", plano: "Profissional", precoPlano: 0, proximaCobranca: "", cartao: "", conversasPlano: "" },
@@ -171,17 +176,17 @@ function conta(variante: "antes" | "depois"): NegocioDeTeste {
     semana: [0, 1, 2, 3, 4, 5, 6].map((dow) =>
       dow === 6 ? { dow, aberto: false, de: null, ate: null } : { dow, aberto: true, de: "09:00", ate: dow === 5 ? "13:00" : "19:00" },
     ),
-    faqs: depois ? FAQS_DEPOIS : FAQS_ANTES,
+    faqs: variante === "curta" ? FAQS_CURTAS : depois ? FAQS_DEPOIS : FAQS_ANTES,
   } as NegocioDeTeste;
 }
 
-export const CONTA_OFICIAL = { antes: conta("antes"), depois: conta("depois") };
+export const CONTA_OFICIAL = { antes: conta("antes"), depois: conta("depois"), curta: conta("curta") };
 
 /* ───────────────────────────── as boas-vindas (nó Mensagens do n8n) ───────────────────────────── */
 
 type Versao = (n: string) => string[];
 
-export const BOAS_VINDAS: Record<"antes" | "depois", Versao[]> = {
+export const BOAS_VINDAS: Record<Variante, Versao[]> = {
   antes: [
     (n) => ["Olá" + n + "! Boas-vindas à maisa",
       "Eu vou ser a sua secretária: respondo seus clientes, marco os horários e cobro, tudo pelo WhatsApp, do jeito que estou falando com você agora",
@@ -215,6 +220,19 @@ export const BOAS_VINDAS: Record<"antes" | "depois", Versao[]> = {
     (n) => ["Oi" + n + "! Boas-vindas à maisa",
       "Este número é o suporte da maisa. Quem responde sou eu, a assistente de IA, do mesmo jeito que vou responder os seus clientes",
       "Se tiver dúvida em algum passo para terminar de ativar a sua maisa, fico à disposição"],
+  ],
+  /* As três que o n8n sorteia, encurtadas. O cenário pede o índice 0 a 4 (das cinco de 17/11), e
+   * `conversa.ts` usa o resto da divisão por 3. */
+  curta: [
+    (n) => ["Oi" + n + "! Aqui é o suporte da maisa",
+      "Quem responde sou eu, a assistente de IA",
+      "Travou em algum passo da ativação? Me chama aqui"],
+    (n) => ["Oi" + n + "! Sua conta na maisa está criada",
+      "Este é o suporte, e quem responde sou eu, a IA da maisa",
+      "Alguma dúvida para ativar? Pode perguntar"],
+    (n) => ["Oi" + n + ", tudo bem? Aqui é o suporte da maisa",
+      "Sou a assistente de IA, a mesma que vai atender os seus clientes",
+      "Se precisar de ajuda para ativar, pode perguntar aqui"],
   ],
 };
 

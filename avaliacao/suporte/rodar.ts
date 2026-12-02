@@ -35,7 +35,7 @@ function chaveDoGemini(): string {
 async function principal() {
   const a = argumentos();
   const ids = a.cenarios ? a.cenarios.split(",") : CENARIOS_SUPORTE.map((c) => c.id);
-  const variantes = (a.variantes ?? "antes,depois").split(",") as ("antes" | "depois")[];
+  const variantes = (a.variantes ?? "antes,depois").split(",") as import("./dados").Variante[];
   const repeticoes = Number(a.repeticoes ?? 1);
   const paralelo = Number(a.paralelo ?? 4);
   const pasta = join(RAIZ, "avaliacao", "resultados", a.rotulo ?? `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}-suporte`);

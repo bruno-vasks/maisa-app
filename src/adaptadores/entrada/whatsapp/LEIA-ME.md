@@ -299,6 +299,15 @@ calma no assunto delicado), cumprimentar só na primeira mensagem e com o perío
 dia (a hora agora vai no prompt), e conduzir até o horário marcado — preço vem com oferta
 de horário, "vou ver" ganha uma porta aberta. Perguntada se é robô, ela diz a verdade.
 
+**Escrever pouco (02/12/2026).** Um lead da conta oficial recebeu, para "não consigo com o
+código", duas bolhas de 199 e 276 caracteres: a resposta pronta quase inteira. O Bruno achou
+que o tamanho assustou ("ela pode mandar algumas mensagens, só que bem sucintas"). O prompt
+agora pede a resposta inteira em umas 30 palavras, só o que foi perguntado, e trata a
+resposta pronta como fonte, não como texto a colar (o mesmo vale na devolução de
+`responder_duvidas`, em `ferramentas.ts`). Os tetos de `bolhas.ts` não mudaram: baixar o
+`MAX_CHARS` só quebraria o mesmo texto em mais bolhas, e a terceira bolha recebe o resto.
+O que mais encurta é a resposta pronta ser curta, porque o modelo copia o tamanho do que lê.
+
 ## Memória
 
 Nome, profissional favorito, serviço favorito e — quando o padrão passa do limiar —

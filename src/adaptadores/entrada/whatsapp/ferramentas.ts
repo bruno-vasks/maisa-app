@@ -700,8 +700,8 @@ export function criarExecutor(deps: Dependencias) {
             `${texto}\n\n` +
               "Estas são as respostas MAIS PARECIDAS que existem cadastradas — parecidas no assunto, " +
               "o que não quer dizer que respondam. Leia cada uma e decida: se alguma responde de fato " +
-              "a pergunta do cliente, use o CONTEÚDO dela com as suas palavras e no seu tom (não cole o " +
-              "texto nem cite que existe uma lista). Se nenhuma responder — é o caso comum quando a " +
+              "a pergunta do cliente, use só a parte do CONTEÚDO que responde, em uma ou duas frases curtas, " +
+              "com as suas palavras e no seu tom (não cole o texto inteiro nem cite que existe uma lista).Se nenhuma responder — é o caso comum quando a " +
               "proximidade está perto de 0.70 — diga que vai confirmar e chame o responsável. " +
               "Responder o que não foi perguntado é pior que dizer que vai verificar.",
           );

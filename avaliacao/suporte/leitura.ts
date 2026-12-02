@@ -63,7 +63,7 @@ async function principal() {
   const repeticoes = Number(a.repeticoes ?? 2);
   const trabalhos: Promise<unknown>[] = [];
   const resultados: unknown[] = [];
-  const variantes = (a.variantes ?? "antes,depois").split(",") as ("antes" | "depois")[];
+  const variantes = (a.variantes ?? "antes,depois").split(",") as import("./dados").Variante[];
   const so = a.versoes ? a.versoes.split(",").map((v) => Number(v) - 1) : null;
   for (const variante of variantes) {
     BOAS_VINDAS[variante].forEach((versao, indice) => {

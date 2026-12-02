@@ -12,7 +12,7 @@ import { viverDevagar } from "./relogio-lento";
 
 type Tarefa = {
   cenario: string;
-  variante: "antes" | "depois";
+  variante: import("./dados").Variante;
   modelo: string;
   modeloCliente: string;
   modeloJuiz: string | null;
@@ -67,7 +67,8 @@ async function principal() {
   const inicio = Date.now();
 
   if (c.boasVindas !== null) {
-    const bolhas = BOAS_VINDAS[tarefa.variante][c.boasVindas](c.nome ? `, ${c.nome}` : "");
+    const versoes = BOAS_VINDAS[tarefa.variante];
+    const bolhas = versoes[c.boasVindas % versoes.length](c.nome ? `, ${c.nome}` : "");
     const em = new Date(Date.now() - 4 * 60_000).toISOString();
     await historicoDemo.anexar(mundo.t, c.telefone, bolhas.map((txt) => ({ de: "bot" as const, txt, em })));
     for (const b of bolhas) falas.push({ de: "maisa", texto: b, ms: 0, rajada: -1, boasVindas: true });

@@ -7,8 +7,9 @@ depois que um lead achou que o número era a maisa da barbearia dele e pediu o "
 
 | Arquivo | O que faz |
 |---|---|
-| `dados.ts` | a conta oficial como negócio de teste, em duas variantes (`antes` = o banco em 17/11; `depois` = o que foi aplicado), as boas-vindas do n8n e a referência de fatos do juiz |
+| `dados.ts` | a conta oficial como negócio de teste, em três variantes (`antes` = o banco em 17/11; `depois` = o que foi aplicado em 17/11; `curta` = 02/12, tudo mais curto), as boas-vindas do n8n e a referência de fatos do juiz |
 | `faqs-antes.ts` | as 32 respostas prontas de 17/11, copiadas do banco |
+| `faqs-curtas.ts` | as 45 respostas prontas de 02/12, encurtadas (variante `curta`, com as boas-vindas curtas; o prompt curto vem do código) |
 | `cenarios.ts` | oito pessoas; as quatro primeiras são conversas reais do número oficial |
 | `cliente.ts` | o lead simulado. Diferente de `../cliente.ts`, não recebe o nome do negócio: o que ele entende sai só da tela |
 | `juiz.ts` | quatro critérios (fica claro com quem fala, resolveu, o Bruno apresentado, soa como gente), com o relógio do cenário |
