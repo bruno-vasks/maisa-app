@@ -136,7 +136,7 @@ Elas são, literalmente, [`nucleo/portas/entrada/casos-de-uso.ts`](../../../nucl
 
 | Tool | Caso de uso | Guardrail próprio |
 |---|---|---|
-| `oferecer_horarios` | `OferecerHorarios` | Registra a oferta — é o que dá poder ao `agendar` |
+| `oferecer_horarios` | `OferecerHorarios` | Registra a oferta — é o que dá poder ao `agendar`. A busca começa amanhã: hoje só entra com `cliente_pediu_hoje: true` (04/12/2026, horário no mesmo dia fica em cima para quem atende). Quando pula hoje, a resposta diz ao modelo, para ele não dizer "hoje não tenho" |
 | `agendar` | `AgendarAtendimento` | Só horário ofertado; chave de idempotência derivada; hora em `HH:MM` |
 | `meus_horarios` | `LerAgenda` | Filtra por marca da MAISA **e** por telefone — sem isso vaza o compromisso pessoal do dono e o atendimento de outro cliente |
 | `cancelar` | `CancelarAtendimento` | `evento_id` só vem de `meus_horarios` |

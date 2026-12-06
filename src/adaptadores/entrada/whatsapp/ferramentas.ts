@@ -205,7 +205,7 @@ export const FERRAMENTAS: DefinicaoDeFerramenta[] = [
   {
     nome: "oferecer_horarios",
     descricao:
-      "Consulta a agenda real e devolve horários livres. Chame SEMPRE antes de falar qualquer coisa sobre disponibilidade — você não sabe o que está livre sem isso, e não pode marcar um horário que não veio daqui. Use quando o cliente perguntar se tem vaga, pedir para marcar, sugerir um dia, ou quando você precisar oferecer alternativa depois de um 'não'. Se ele não disse o dia, comece de hoje. Se não disse o profissional, deixe em branco e você recebe as opções de todos que fazem o serviço.",
+      "Consulta a agenda real e devolve horários livres. Chame SEMPRE antes de falar qualquer coisa sobre disponibilidade — você não sabe o que está livre sem isso, e não pode marcar um horário que não veio daqui. Use quando o cliente perguntar se tem vaga, pedir para marcar, sugerir um dia, ou quando você precisar oferecer alternativa depois de um 'não'. A busca começa amanhã: horário para hoje só entra quando o próprio cliente pediu hoje (`cliente_pediu_hoje`). Se não disse o profissional, deixe em branco e você recebe as opções de todos que fazem o serviço.",
     parametros: {
       type: "object",
       properties: {
@@ -215,7 +215,11 @@ export const FERRAMENTAS: DefinicaoDeFerramenta[] = [
          * um modelo que não achasse o id na lista tinha um molde plausível para inventar.
          * "copie da lista" é a única instrução que continua verdadeira nos dois modos. */
         servico_id: { type: "string", description: "Id do serviço, copiado exatamente da lista de serviços do seu prompt. Obrigatório — a duração do serviço é o que define o que é vago." },
-        data_inicial: { type: "string", description: "Dia a partir do qual procurar, no formato AAAA-MM-DD. Omita para começar de hoje." },
+        data_inicial: { type: "string", description: "Dia a partir do qual procurar, no formato AAAA-MM-DD. Omita para começar de amanhã." },
+        cliente_pediu_hoje: {
+          type: "boolean",
+          description: "true só quando o próprio cliente pediu horário para hoje (\"tem hoje?\", \"ainda hoje\", \"agora à tarde\"). Sem isso o dia de hoje fica fora da busca: horário no mesmo dia fica em cima para quem atende, e você não oferece por iniciativa sua.",
+        },
         dias: { type: "integer", description: "Quantos dias varrer a partir de data_inicial. Padrão 7. Use 1 quando o cliente pediu um dia específico." },
         profissional_id: { type: "string", description: "Id do profissional, copiado exatamente da lista de quem atende. Só quando o cliente pediu alguém por nome." },
       },
@@ -401,18 +405,47 @@ export function criarExecutor(deps: Dependencias) {
       switch (nome) {
         /* ── horários livres ── */
         case "oferecer_horarios": {
+          /* ── HOJE SÓ QUANDO O CLIENTE PEDE (04/12/2026) ──
+           *
+           * Pedido do Bruno, como profissional da conta oficial: a MAISA oferecia "hoje às
+           * 16h" por iniciativa dela, e horário no mesmo dia fica em cima para quem atende.
+           * Quem pede hoje ("tem hoje?") continua recebendo hoje.
+           *
+           * Em código e não só no prompt: o padrão da busca era hoje, então bastava o modelo
+           * omitir a data para hoje entrar. Agora, sem `cliente_pediu_hoje`, qualquer início
+           * em hoje ou antes vira amanhã. O modelo ainda decide se o cliente pediu, porque só
+           * ele lê a frase; o que mudou é que oferecer hoje exige uma decisão, e não um
+           * esquecimento.
+           *
+           * `agendar` não passa por aqui: a reconferência dele chama o caso de uso direto, e
+           * o cliente que pediu hoje consegue marcar hoje no turno seguinte. */
+          const hoje = hojeISO();
+          const pedido = entrada.data_inicial ? String(entrada.data_inicial) : hoje;
+          const pediuHoje = entrada.cliente_pediu_hoje === true || entrada.cliente_pediu_hoje === "true";
+          /* Data em texto torto ("quinta") é comparada como texto e passa adiante: o caso de
+           * uso a recusa com "Data inválida", como antes. */
+          const pulouHoje = !pediuHoje && pedido <= hoje;
+          const de = pulouHoje ? somarDias(hoje, 1) : pedido;
+
           const r = await deps.oferecerHorarios(t, {
             servicoId: String(entrada.servico_id ?? ""),
             agendaId: entrada.profissional_id ? String(entrada.profissional_id) : undefined,
-            de: entrada.data_inicial ? String(entrada.data_inicial) : hojeISO(),
+            de,
             dias: entrada.dias != null ? Number(entrada.dias) : undefined,
           });
+
+          /* Dito ao modelo para ele não traduzir a ausência em "hoje não tenho": se o
+           * cliente pediu hoje e o modelo esqueceu a marca, a frase o manda consultar de novo. */
+          const avisoDeHoje = pulouHoje
+            ? "\n\nHoje ficou fora da busca. Se o cliente pediu hoje, consulte de novo com cliente_pediu_hoje: true."
+            : "";
 
           if (r.dias.length === 0) {
             // Frase, não lista vazia: `[]` faria o modelo dizer "não tenho nada" sem
             // oferecer o passo seguinte, e a conversa morreria num não.
             return ok(
-              `Nenhum horário livre para ${r.servicoNome} nesse período. Ofereça procurar mais à frente, ou pergunte se outro dia serve.`,
+              `Nenhum horário livre para ${r.servicoNome} nesse período. Ofereça procurar mais à frente, ou pergunte se outro dia serve.` +
+                avisoDeHoje,
             );
           }
 
@@ -433,7 +466,8 @@ export function criarExecutor(deps: Dependencias) {
 
           return ok(
             `${r.servicoNome}, ${r.duracaoMin} min. Horários livres:\n${linhas.join("\n")}\n\n` +
-              "Ofereça no máximo duas ou três opções na mensagem — não repasse a lista inteira.",
+              "Ofereça no máximo duas ou três opções na mensagem — não repasse a lista inteira." +
+              avisoDeHoje,
           );
         }
 

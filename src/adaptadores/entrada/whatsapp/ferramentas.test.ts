@@ -106,6 +106,44 @@ describe("voltar a um horário que foi cancelado", () => {
   });
 });
 
+describe("oferecer_horarios não sugere hoje por iniciativa própria", () => {
+  const hoje = hojeISO();
+  const amanha = somarDias(hoje, 1);
+
+  it("sem data, a busca começa amanhã e avisa que hoje ficou de fora", async () => {
+    const { turno } = montar();
+    const r = await turno("oferecer_horarios", { servico_id: "sv-corte" });
+    expect(r.erro).toBe(false);
+    expect(r.texto).not.toContain(`(${hoje})`);
+    expect(r.texto).toContain(`(${amanha})`);
+    expect(r.texto).toContain("Hoje ficou fora da busca");
+  });
+
+  it("com a data de hoje e sem o pedido do cliente, também pula hoje", async () => {
+    const { turno } = montar();
+    const r = await turno("oferecer_horarios", { servico_id: "sv-corte", data_inicial: hoje, dias: 3 });
+    expect(r.texto).not.toContain(`(${hoje})`);
+    expect(r.texto).toContain("Hoje ficou fora da busca");
+  });
+
+  it("quando o cliente pediu hoje, procura hoje", async () => {
+    const { turno } = montar();
+    /* Não dá para exigir vaga hoje: rodado às 20h, o dia já acabou. O que se confere é
+     * que hoje não foi pulado. */
+    const r = await turno("oferecer_horarios", { servico_id: "sv-corte", data_inicial: hoje, dias: 1, cliente_pediu_hoje: true });
+    expect(r.erro).toBe(false);
+    expect(r.texto).not.toContain("Hoje ficou fora da busca");
+    expect(r.texto).not.toContain(`(${amanha})`);
+  });
+
+  it("dia futuro pedido pelo cliente não muda nem ganha aviso", async () => {
+    const { turno } = montar();
+    const r = await turno("oferecer_horarios", { servico_id: "sv-corte", data_inicial: dia, dias: 1 });
+    expect(r.texto).toContain(`(${dia})`);
+    expect(r.texto).not.toContain("Hoje ficou fora da busca");
+  });
+});
+
 describe("nao_responder", () => {
   const executar = criarExecutor({} as unknown as Dependencias);
   const ctx = (mexer: (e: ReturnType<typeof novoEstado>) => void) => {
