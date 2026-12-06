@@ -977,7 +977,7 @@ export const app = {
    * 400 e o `net._http_response` diz o que falta. O demo ali responderia "conta inexistente" e
    * esconderia a causa.
    *
-   * O destinatário é `AVISO_CADASTRO_PARA` (lista por vírgula), e sem ela o Bruno: funciona sem
+   * O destinatário é `AVISO_CADASTRO_PARA` (lista por vírgula), e sem ela o Bruno e o Contas Inovação: funciona sem
    * ninguém mexer na Vercel. Ver `destinatariosDoAviso`. */
   avisarNovoCadastro: criarAvisarNovoCadastro({
     contas: isSupabaseConfigured ? contasNovasSupabase : contasNovasDemo,

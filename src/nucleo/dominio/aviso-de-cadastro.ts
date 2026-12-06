@@ -23,8 +23,13 @@ import { ehUuid } from "./agenda";
 import { emailPlausivel, telefoneBonito } from "./clientes";
 import { civilSP, horaDeISO, rotuloBR } from "./tempo";
 
-/** Para quem o aviso vai quando `AVISO_CADASTRO_PARA` não existe. Exatamente este endereço. */
-export const DESTINATARIO_PADRAO_DO_AVISO = "bruno.vaskevicius@polijunior.com.br";
+/** Para quem o aviso vai quando `AVISO_CADASTRO_PARA` não existe. Exatamente estes endereços.
+ *  A caixa do Contas Inovação entrou em 06/12/2026, pedido do Bruno: o pessoal de lá também
+ *  acompanha quantas contas a MAISA está trazendo. */
+export const DESTINATARIOS_PADRAO_DO_AVISO: readonly string[] = [
+  "bruno.vaskevicius@polijunior.com.br",
+  "contas.inovacao@polijunior.com.br",
+];
 
 /**
  * Os parâmetros de campanha que o `/assinar` grava no metadata, nesta ordem. É a mesma lista de
@@ -95,7 +100,7 @@ export function rotuloDoFunil(c: Pick<ContaNova, "funil" | "plano" | "provedor">
  * Aceita lista separada por vírgula, ponto e vírgula ou espaço; tira aspas que a Vercel guarda
  * quando alguém cola com elas; descarta o que não tem cara de e-mail; não repete endereço. Sem
  * nada aproveitável (variável ausente, vazia ou toda torta), vale o padrão: o aviso existe para o
- * Bruno ver o funil, e um valor colado errado no painel não pode silenciá-lo.
+ * Bruno e o Contas Inovação verem o funil, e um valor colado errado no painel não pode silenciá-lo.
  */
 export function destinatariosDoAviso(bruto?: string | null): string[] {
   const vistos = new Set<string>();
@@ -108,7 +113,7 @@ export function destinatariosDoAviso(bruto?: string | null): string[] {
     vistos.add(chave);
     lista.push(e);
   }
-  return lista.length ? lista : [DESTINATARIO_PADRAO_DO_AVISO];
+  return lista.length ? lista : [...DESTINATARIOS_PADRAO_DO_AVISO];
 }
 
 /** O id que o trigger manda. Só uuid: é a chave de `auth.users`, e outra coisa é ruído. */

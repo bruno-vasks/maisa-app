@@ -1221,7 +1221,7 @@ export type EmitirRecibosAutomaticos = (hoje: string) => Promise<ResultadoDosRec
  *   · a entrada é só o id de UMA conta de `auth.users`, e nada mais do pedido é usado. O que vai
  *     no e-mail é relido pelo servidor (`ContasNovas.ler`), com a service role;
  *   · o e-mail vai SEMPRE para os destinatários fixos da configuração (`AVISO_CADASTRO_PARA`, ou o
- *     Bruno), nunca para um endereço vindo do pedido ou da conta. Quem tiver o segredo da rota
+ *     padrão: Bruno e Contas Inovação), nunca para um endereço vindo do pedido ou da conta. Quem tiver o segredo da rota
  *     consegue, no máximo, reenviar ao Bruno o aviso de uma conta que já existe — e nem isso,
  *     porque a conta avisada fica marcada;
  *   · a única escrita é essa marca (`ContasNovas.marcarAvisada`), que não é dado de negócio. */

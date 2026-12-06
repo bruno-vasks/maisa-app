@@ -4,14 +4,15 @@
  *   · o texto: assunto filtrável, os campos que o Bruno pediu, a campanha quando há e a frase
  *     honesta quando não há, a hora em São Paulo, e nada de segredo;
  *   · o funil: a MESMA regra do `npm run leads` (sem `funil` mas com `plano` = Pix antigo);
- *   · o destinatário: o Bruno quando `AVISO_CADASTRO_PARA` não existe, a lista quando existe;
+ *   · o destinatário: o Bruno e o Contas Inovação quando `AVISO_CADASTRO_PARA` não existe, a lista
+ *     quando existe;
  *   · a idempotência: conta já avisada não recebe segundo e-mail, e um envio que falhou inteiro
  *     desfaz a marca para poder ser tentado de novo.
  * ────────────────────────────────────────────────────────────────────────────── */
 
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  DESTINATARIO_PADRAO_DO_AVISO,
+  DESTINATARIOS_PADRAO_DO_AVISO,
   destinatariosDoAviso,
   funilDoCadastro,
   textoDoAvisoDeCadastro,
@@ -122,10 +123,11 @@ describe("o funil", () => {
 });
 
 describe("para quem vai", () => {
-  it("sem a variável, vai para o Bruno — exatamente este endereço", () => {
-    expect(DESTINATARIO_PADRAO_DO_AVISO).toBe("bruno.vaskevicius@polijunior.com.br");
-    expect(destinatariosDoAviso(undefined)).toEqual(["bruno.vaskevicius@polijunior.com.br"]);
-    expect(destinatariosDoAviso("")).toEqual(["bruno.vaskevicius@polijunior.com.br"]);
+  it("sem a variável, vai para o Bruno e para o Contas Inovação — exatamente estes endereços", () => {
+    const padrao = ["bruno.vaskevicius@polijunior.com.br", "contas.inovacao@polijunior.com.br"];
+    expect(DESTINATARIOS_PADRAO_DO_AVISO).toEqual(padrao);
+    expect(destinatariosDoAviso(undefined)).toEqual(padrao);
+    expect(destinatariosDoAviso("")).toEqual(padrao);
   });
 
   it("com a variável, vale a lista dela (vírgula, aspas e repetição tratadas)", () => {
@@ -135,8 +137,8 @@ describe("para quem vai", () => {
     ]);
   });
 
-  it("variável toda torta não cala o aviso: volta para o Bruno", () => {
-    expect(destinatariosDoAviso("bruno-sem-arroba, ,")).toEqual([DESTINATARIO_PADRAO_DO_AVISO]);
+  it("variável toda torta não cala o aviso: volta para o padrão", () => {
+    expect(destinatariosDoAviso("bruno-sem-arroba, ,")).toEqual([...DESTINATARIOS_PADRAO_DO_AVISO]);
   });
 });
 
@@ -181,10 +183,10 @@ beforeEach(() => {
 });
 
 describe("AvisarNovoCadastro", () => {
-  it("manda ao Bruno e marca a conta", async () => {
+  it("manda ao Bruno e ao Contas Inovação, e marca a conta", async () => {
     const r = await avisar()(ID, AGORA);
-    expect(r).toEqual({ status: "enviado", enviados: 1, falhas: [] });
-    expect(enviados.map((m) => m.para)).toEqual(["bruno.vaskevicius@polijunior.com.br"]);
+    expect(r).toEqual({ status: "enviado", enviados: 2, falhas: [] });
+    expect(enviados.map((m) => m.para)).toEqual(["bruno.vaskevicius@polijunior.com.br", "contas.inovacao@polijunior.com.br"]);
     expect(enviados[0].assunto).toContain("[MAISA] Novo cadastro:");
     expect(contas.get(ID)?.avisadaEm).toBe(AGORA.toISOString());
   });
@@ -200,7 +202,7 @@ describe("AvisarNovoCadastro", () => {
     await caso(ID, AGORA);
     const r = await caso(ID, new Date("2026-10-22T23:16:00Z"));
     expect(r).toEqual({ status: "ja_avisado", enviados: 0, falhas: [] });
-    expect(enviados).toHaveLength(1);
+    expect(enviados).toHaveLength(2);
   });
 
   it("marca ANTES de mandar", async () => {
@@ -214,7 +216,7 @@ describe("AvisarNovoCadastro", () => {
   });
 
   it("nenhum e-mail saiu: desfaz a marca e lança, para poder disparar de novo", async () => {
-    recusar.add(DESTINATARIO_PADRAO_DO_AVISO);
+    for (const e of DESTINATARIOS_PADRAO_DO_AVISO) recusar.add(e);
     await expect(avisar()(ID, AGORA)).rejects.toBeInstanceOf(FalhaDoProvedor);
     expect(marcas).toEqual([`marcar:${AGORA.toISOString()}`, "desmarcar"]);
     expect(contas.get(ID)?.avisadaEm).toBeNull();

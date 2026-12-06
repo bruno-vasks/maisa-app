@@ -323,7 +323,7 @@ de e-mail está ligada — sem abrir uma rota que qualquer um chame para encher 
 
 ⚠️ **Do corpo, só o `id`.** E-mail, metadata e nome do negócio são relidos pelo servidor; o
 destinatário é fixo da configuração (`AVISO_CADASTRO_PARA`, lista por vírgula; sem ela,
-`bruno.vaskevicius@polijunior.com.br`). Não há `tenantId`: a conta ainda não tem negócio — é a
+`bruno.vaskevicius@polijunior.com.br` e `contas.inovacao@polijunior.com.br`). Não há `tenantId`: a conta ainda não tem negócio — é a
 quinta exceção ao `ContextoTenant` primeiro, com o limite em
 [`casos-de-uso.ts`](../src/nucleo/portas/entrada/casos-de-uso.ts).
 
