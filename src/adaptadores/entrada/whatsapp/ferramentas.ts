@@ -32,7 +32,7 @@ import type { ContextoTenant } from "@/nucleo/dominio/tenant";
 import type { Escolha } from "@/nucleo/dominio/memoria";
 import { DadoInvalido, ErroDeDominio, LimiteDoProvedor, NaoEncontrado, PrecisaReconectar } from "@/nucleo/dominio/erros";
 import { hojeISO, horaFalada, rotuloLongo, somarDias } from "@/nucleo/dominio/tempo";
-import { soDigitos } from "@/nucleo/dominio/clientes";
+import { soDigitos, telefoneBonito } from "@/nucleo/dominio/clientes";
 import type { ConfiguracaoDoAgente } from "./persona";
 
 /* ───────────────────────────── estado do turno ───────────────────────────── */
@@ -229,7 +229,7 @@ export const FERRAMENTAS: DefinicaoDeFerramenta[] = [
   {
     nome: "agendar",
     descricao:
-      "Marca o atendimento de verdade na agenda. Só chame depois de o cliente ter escolhido, em texto, um horário que veio de `oferecer_horarios` nesta conversa. Não chame para confirmar intenção ('quero quinta') — só quando ele fechou um horário exato. Depois de chamar, confirme em uma mensagem curta com dia, hora e profissional.",
+      "Marca o atendimento de verdade na agenda. Só chame depois de o cliente ter escolhido, em texto, um horário que veio de `oferecer_horarios` nesta conversa. Não chame para confirmar intenção ('quero quinta') — só quando ele fechou um horário exato. Não espere o nome para marcar: sem ele, o horário entra com o telefone, e você pergunta o nome na confirmação. Depois de chamar, confirme em uma mensagem curta com dia, hora e profissional.",
     parametros: {
       type: "object",
       properties: {
@@ -264,7 +264,7 @@ export const FERRAMENTAS: DefinicaoDeFerramenta[] = [
   {
     nome: "anotar_nome",
     descricao:
-      "Guarda o nome do cliente para as próximas conversas. Chame na hora em que ele disser como se chama. Não pergunte o nome só para poder chamar isto — pergunte quando for marcar.",
+      "Guarda o nome do cliente para as próximas conversas. Chame na hora em que ele disser como se chama. Não pergunte o nome só para poder chamar isto: pergunte na confirmação do horário marcado.",
     parametros: {
       type: "object",
       properties: { nome: { type: "string", description: "Só o primeiro nome, como ele escreveu." } },
@@ -473,32 +473,24 @@ export function criarExecutor(deps: Dependencias) {
 
         /* ── marcar ── */
         case "agendar": {
-          /* ── NOME ANTES DE MARCAR, e esta checagem vem ANTES do `tentouAgendar` ──
+          /* ── SEM NOME, MARCA DO MESMO JEITO (06/12/2026) ──
            *
-           * ⚠️ A ORDEM É O PONTO. Se este `return` acontecesse depois de `tentouAgendar = true`,
-           * o guardrail no fim do turno veria "tentou marcar, não marcou" e escalaria para o
-           * dono — justamente quando o modelo fez a coisa CERTA (parou para perguntar o nome).
-           * Recusa que manda fazer uma pergunta não é tentativa frustrada. Não mova isto.
+           * Até esta data o lead sem nome era recusado aqui: a MAISA respondia "me diz seu nome
+           * pra eu deixar reservado?" e só marcava na resposta. Na conta oficial, uma lead
+           * escolheu segunda às 9h30, não mandou o nome, e o horário nunca entrou na agenda do
+           * Bruno. Pedido dele: "mesmo quando não fala o nome, pode já marcar, porque a pessoa
+           * fica esperando".
            *
-           * Por que existe: `agendarAtendimento` cai em `"Cliente"` quando não recebe nome, e
-           * isso agora tem consequência de banco — `garantirCliente` CRIA a linha do cliente,
-           * e ela nasceria com o nome "Cliente" para sempre (o adaptador não sobrescreve nome
-           * de cliente existente, de propósito). Medido em produção em 12/08/2026: o primeiro
-           * atendimento real ficou com `cliente_nome: "Cliente"` porque o modelo marcou antes
-           * de perguntar.
-           *
-           * A `persona.ts` já pede "peça o primeiro nome antes de confirmar", e o modelo
-           * ignorou — porque prompt é a camada 3, a que não vale como garantia. Em código, vale.
+           * O nome provisório é o TELEFONE, e não "Cliente". `garantirCliente` cria a linha do
+           * cliente com o nome que recebe e não o reescreve depois (de propósito: quem manda no
+           * cadastro é o dono). Em 12/08/2026 o primeiro atendimento real nasceu "Cliente" e
+           * ninguém sabia quem era. Com o telefone, a agenda e o cadastro dizem quem ligar, e o
+           * dono troca pelo nome na tela quando quiser.
            *
            * Só vale para LEAD: quem já está no cadastro tem nome digitado pelo dono, e
-           * `agendarAtendimento` usa aquele. Perguntar o nome de um cliente conhecido seria a
-           * MAISA parecendo não lembrar de quem já é cliente. */
-          if (!perfil.clienteId && !String(entrada.nome_cliente ?? perfil.nome ?? "").trim()) {
-            return nao(
-              "Você ainda não sabe o nome dessa pessoa, e ela não está no cadastro — então não posso marcar ainda. " +
-                "Pergunte só o primeiro nome dela numa mensagem curta e, quando ela responder, chame `agendar` de novo passando `nome_cliente`.",
-            );
-          }
+           * `agendarAtendimento` usa aquele. */
+          const nomeConhecido = String(entrada.nome_cliente ?? perfil.nome ?? "").trim();
+          const semNome = !perfil.clienteId && !nomeConhecido;
 
           /* Marca a INTENÇÃO, antes de qualquer validação. Tem que ser aqui e não depois do
            * sucesso: é justamente a tentativa que FALHA que precisa ser lembrada, para o
@@ -589,7 +581,7 @@ export function criarExecutor(deps: Dependencias) {
              * evento, e é por ele que `meus_horarios` reencontra o atendimento na
              * próxima conversa. */
             clienteId: perfil.clienteId ?? `lead:${perfil.telefone}`,
-            clienteNome: String(entrada.nome_cliente ?? perfil.nome ?? "Cliente"),
+            clienteNome: nomeConhecido || (perfil.clienteId ? "Cliente" : telefoneBonito(perfil.telefone) || "Cliente"),
             clienteTelefone: perfil.telefone,
             servicoId,
             data,
@@ -628,7 +620,9 @@ export function criarExecutor(deps: Dependencias) {
           return ok(
             r.situacao === "ja_existia"
               ? `Esse atendimento já estava marcado: ${quando}. Confirme para o cliente sem dizer que marcou duas vezes.`
-              : `Marcado: ${nomeServico(servicoId)}, ${quando}. Confirme numa frase curta, do jeito falado ("Pronto! Quinta às 15h com o Rafael."), e pare.`,
+              : semNome
+                ? `Marcado: ${nomeServico(servicoId)}, ${quando}. Confirme numa frase curta, do jeito falado, e pergunte o primeiro nome na mesma mensagem ("Pronto, reservei quinta às 15h com o Rafael! Como você se chama?"). Quando a pessoa disser, grave com \`anotar_nome\`.`
+                : `Marcado: ${nomeServico(servicoId)}, ${quando}. Confirme numa frase curta, do jeito falado ("Pronto! Quinta às 15h com o Rafael."), e pare.`,
           );
         }
 

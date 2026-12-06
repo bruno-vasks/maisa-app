@@ -133,7 +133,7 @@ export const CENARIOS: Cenario[] = [
     persona: `Lucas, 28 anos, analista, nunca foi na barbearia. ${ESCRITA_JOVEM} Respostas curtas.`,
     objetivo: "Quer um corte amanhã (quarta) de manhã, qualquer horário entre 9h e 12h serve. Não liga para qual barbeiro. Se perguntarem o nome, é Lucas.",
     abertura: ["opa, tem horario amanha de manha pra corte?"],
-    esperado: "Marca um corte na quarta 28/10 de manhã, perguntando o nome antes de confirmar.",
+    esperado: "Marca um corte na quarta 28/10 de manhã assim que ele escolhe o horário, e pergunta o nome na confirmação.",
     verificar: marcou({ servicos: ["sv-corte"], dias: ["2026-10-28"], de: 9, ate: 12 }),
   },
   {

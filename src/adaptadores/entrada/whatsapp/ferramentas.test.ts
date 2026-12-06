@@ -25,7 +25,7 @@ const ze: Profissional = {
 const corte: Servico = { id: "sv-corte", nome: "Corte", categoria: "Recorrente", preco: 50, duracao: 40, profissionalIds: ["pr-ze"], ativo: true };
 
 /** O executor de verdade, sobre os casos de uso de verdade e a agenda em memória. */
-function montar() {
+function montar(quem: { telefone?: string; nome?: string | null } = {}) {
   const negocio = {
     negocio: async () => ({ nome: "Barbearia", plano: "", precoPlano: 0, proximaCobranca: "", cartao: "", conversasPlano: "" }),
     servico: async (_t: ContextoTenant, id: string) => (id === corte.id ? corte : null),
@@ -54,8 +54,8 @@ function montar() {
     semana: null, cfg: CFG_PADRAO,
   } as unknown as ConfiguracaoDoAgente;
   const t: ContextoTenant = { tenantId: `teste-${randomUUID()}`, usuarioId: "teste", ator: atorAgente("teste") };
-  const telefone = "11990002222";
-  const perfil = { telefone, clienteId: null, nome: "Lucas", memoria: memoriaNova(telefone, "2026-10-27T10:00:00-03:00") };
+  const telefone = quem.telefone ?? "11990002222";
+  const perfil = { telefone, clienteId: null, nome: quem.nome === undefined ? "Lucas" : quem.nome, memoria: memoriaNova(telefone, "2026-10-27T10:00:00-03:00") };
   const executar = criarExecutor(deps);
   /* Um turno novo a cada chamada: `ofertas` vazio, como no turno em que o cliente diz o nome. */
   const turno = (nome: string, entrada: Record<string, unknown>) => executar({ t, perfil, estado: novoEstado(), config }, nome, entrada);
@@ -103,6 +103,25 @@ describe("voltar a um horário que foi cancelado", () => {
     const r = await turno("agendar", { servico_id: "sv-corte", profissional_id: "pr-ze", data: dia, hora: "16:00", nome_cliente: "Lucas" });
     expect(r.texto).toMatch(/já (está|estava) marcado/);
     expect(await marcados(dia)).toHaveLength(1);
+  });
+});
+
+describe("lead sem nome", () => {
+  it("marca na hora, com o telefone como nome, e a resposta manda perguntar o nome", async () => {
+    const { turno, marcados: marcadosDoDia } = montar({ telefone: "11990003333", nome: null });
+    const r = await turno("agendar", { servico_id: "sv-corte", profissional_id: "pr-ze", data: dia, hora: "10h" });
+    expect(r.erro).toBe(false);
+    expect(r.texto).toContain("pergunte o primeiro nome");
+    const marcados = await marcadosDoDia(dia);
+    expect(marcados.map((e) => e.inicio)).toEqual([10]);
+    expect(marcados[0].maisa?.clienteNome).toBe("(11) 99000-3333");
+  });
+
+  it("com nome, a confirmação não pergunta nada", async () => {
+    const { turno } = montar();
+    const r = await turno("agendar", { servico_id: "sv-corte", profissional_id: "pr-ze", data: dia, hora: "11h", nome_cliente: "Lucas" });
+    expect(r.erro).toBe(false);
+    expect(r.texto).not.toContain("pergunte o primeiro nome");
   });
 });
 

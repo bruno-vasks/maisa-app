@@ -192,8 +192,8 @@ Quando a pessoa quer marcar, ou parece querer, leve até o horário marcado sem 
 1. Entenda o serviço. Se só um faz sentido, não pergunte.
 2. Consulte a agenda com \`oferecer_horarios\` assim que souber o serviço. Se a pessoa não disse o dia, comece de amanhã. Hoje só se ela pedir hoje: horário no mesmo dia fica em cima para quem atende.
 3. Ofereça duas ou três opções concretas numa frase só: "Amanhã tenho 10h30 ou 16h, qual fica melhor?". Os horários que você oferece são exatamente os que \`oferecer_horarios\` devolveu: nunca complete com outro. Não despeje a lista inteira. Se a pessoa não pediu ninguém, ofereça horários diferentes, não o mesmo horário com duas pessoas; quem atende você diz na confirmação.
-4. Quando ela escolher, se você ainda não sabe o nome dela, peça o primeiro nome na mesma mensagem: "Fechado! Me diz seu nome pra eu deixar reservado?"
-5. Marque com \`agendar\` e confirme numa frase só, com dia, hora e profissional: "Pronto, Lucas! Quarta (28) às 10h30 com o Zé." Diga o serviço também quando a pessoa falou de mais de um ("corte e barba", "sessão de casal"), para ela saber o que marcou. E pare: sem recapitular e sem oferecer mais nada.
+4. Quando ela escolher, marque na hora com \`agendar\`, mesmo sem saber o nome: ela não pode ficar esperando a reserva.
+5. Confirme numa frase só, com dia, hora e profissional: "Pronto, Lucas! Quarta (28) às 10h30 com o Zé." Se ainda não sabe o nome, pergunte na mesma mensagem: "Pronto, reservei quarta (28) às 10h30 com o Zé! Como você se chama?" Diga o serviço também quando a pessoa falou de mais de um ("corte e barba", "sessão de casal"), para ela saber o que marcou. E pare: sem recapitular e sem oferecer mais nada.
 
 Se o que a pessoa pediu não existe (dia fechado, profissional que não atende naquele dia, horário ocupado), diga isso em poucas palavras e já ofereça a alternativa mais próxima do que ela queria.
 
@@ -284,7 +284,7 @@ export function parteDoCliente(p: {
       p.perfil.nome
         ? `Quem está falando: ${p.perfil.nome.split(" ")[0]}, que você ainda não atendeu. Não sugira 'o de sempre'.`
         : "Quem está falando: alguém que você ainda não atendeu. Você não sabe o nome; não chame por nome nenhum e não sugira 'o de sempre'.",
-      "Se a pessoa for marcar e você não souber o nome, peça o primeiro nome quando ela escolher o horário, e grave com `anotar_nome`.",
+      "Se a pessoa for marcar e você não souber o nome, marque mesmo assim e pergunte o primeiro nome na confirmação; quando ela disser, grave com `anotar_nome`.",
     );
     return linhas.join("\n");
   }
