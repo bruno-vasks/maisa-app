@@ -249,7 +249,34 @@ describe("com calendário conectado, ele soma", () => {
       agenda, negocio: repoNegocio(), registro, agora: () => Date.parse(`${DIA}T06:00:00-03:00`),
     })(T, { servicoId: SERV, de: DIA, dias: 1, porDia: 8 } as never);
 
-    expect(vagas.dias[0].horarios).not.toContain(14);
+    /* Com a folga de meia hora, o médico das 14h às 15h fecha a tarde curta inteira. */
+    expect(vagas.dias[0]?.horarios ?? []).not.toContain(14);
+  });
+
+  /* Expediente 13h–16h e serviço de 60 min: sem compromisso, as vagas são 13, 13:30, 14,
+   * 14:30 e 15. Um compromisso das 14h às 14h30 deixaria 13, 14:30 e 15 livres, e a folga
+   * de meia hora (13:30 a 15h) tira as duas que encostam nele. */
+  const meiaHora = (maisa?: unknown) => ({
+    eventoId: "ev-1", data: DIA, inicio: 14, fim: 14.5, duracao: 30, titulo: "Aula",
+    recorrente: false, aguardandoResposta: false, ...(maisa ? { maisa } : {}),
+  });
+
+  it("o compromisso de fora ganha meia hora de folga antes e depois", async () => {
+    const vagas = await criarOferecerHorarios({
+      agenda: agendaQueFunciona([meiaHora()] as never), negocio: repoNegocio(), registro: registroFake(),
+      agora: () => Date.parse(`${DIA}T06:00:00-03:00`),
+    })(T, { servicoId: SERV, de: DIA, dias: 1, porDia: 48 } as never);
+
+    expect(vagas.dias[0].horarios).toEqual([15]);
+  });
+
+  it("o evento que a MAISA criou não ganha folga: atendimento colado em atendimento vale", async () => {
+    const vagas = await criarOferecerHorarios({
+      agenda: agendaQueFunciona([meiaHora({ ag: AG2 })] as never), negocio: repoNegocio(), registro: registroFake(),
+      agora: () => Date.parse(`${DIA}T06:00:00-03:00`),
+    })(T, { servicoId: SERV, de: DIA, dias: 1, porDia: 48 } as never);
+
+    expect(vagas.dias[0].horarios).toEqual([13, 14.5, 15]);
   });
 
   it("a grade não mostra o mesmo atendimento duas vezes", async () => {

@@ -119,7 +119,7 @@ describe("lead sem nome", () => {
 
   it("com nome, a confirmação não pergunta nada", async () => {
     const { turno } = montar();
-    const r = await turno("agendar", { servico_id: "sv-corte", profissional_id: "pr-ze", data: dia, hora: "11h", nome_cliente: "Lucas" });
+    const r = await turno("agendar", { servico_id: "sv-corte", profissional_id: "pr-ze", data: dia, hora: "14h", nome_cliente: "Lucas" });
     expect(r.erro).toBe(false);
     expect(r.texto).not.toContain("pergunte o primeiro nome");
   });

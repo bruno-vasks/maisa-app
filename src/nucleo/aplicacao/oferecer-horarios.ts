@@ -29,7 +29,7 @@ import type { RegistroDeAtendimentos } from "../portas/saida/registro-atendiment
 import { DadoInvalido, NaoEncontrado } from "../dominio/erros";
 import { ehDataCivil, somarDias } from "../dominio/tempo";
 import { duracaoValida } from "../dominio/agenda";
-import { espalhar, MAX_DIAS_VARRIDOS, vagasDoDia, type Ocupado, type VagasDoDia } from "../dominio/vagas";
+import { comFolga, espalhar, MAX_DIAS_VARRIDOS, vagasDoDia, type Ocupado, type VagasDoDia } from "../dominio/vagas";
 
 export type Dependencias = {
   /** ⚠️ Aditivo desde o ADR-0009: lido dentro de `catch`, some zero quando não existe. */
@@ -130,10 +130,19 @@ export function criarOferecerHorarios({ agenda, negocio, registro, agora = Date.
         /* Sem deduplicar por `evento_id` de propósito: o atendimento que está nos dois
          * lados ocupa o MESMO intervalo, e `vagasDoDia` só pergunta "este horário colide
          * com algum destes?". Intervalo repetido não muda a resposta, e o filtro custaria
-         * um `Set` por agenda no caminho quente. */
+         * um `Set` por agenda no caminho quente.
+         *
+         * O compromisso que NÃO nasceu na MAISA (sem `maisa`) entra com a folga de
+         * `comFolga`: meia hora antes e depois, para o dono ter tempo de chegar (06/12/2026).
+         * O evento que a MAISA criou é atendimento e entra do tamanho que tem. Como `agendar`
+         * reconfere o horário por aqui, a folga também recusa o horário colado que o cliente
+         * pedir por conta própria. */
         const ocupados: Ocupado[] = [
           ...marcados,
-          ...externos.map((e) => ({ data: e.data, inicio: e.inicio, fim: e.fim })),
+          ...externos.map((e) => {
+            const o = { data: e.data, inicio: e.inicio, fim: e.fim };
+            return e.maisa ? o : comFolga(o);
+          }),
         ];
 
         return { agendaId, expediente, ocupados };

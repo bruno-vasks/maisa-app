@@ -43,6 +43,25 @@ export const ANTECEDENCIA_MIN = 30;
  *  virar uma varredura de dois anos de agenda por causa de um argumento solto. */
 export const MAX_DIAS_VARRIDOS = 21;
 
+/**
+ * Folga em volta do compromisso que nasceu FORA da MAISA (06/12/2026): a aula, a reunião, o
+ * médico que o dono pôs no Google. Meia hora antes e meia hora depois também ficam ocupadas.
+ *
+ * Sem ela, a MAISA oferecia o primeiro buraco que cabia: 9h30 para quem sai de uma prova às
+ * 9h10, 11h para quem sai da aula às 11h, 18h30 para quem tem reunião às 19h. O horário
+ * estava livre na agenda e era ruim na vida, porque o dono ainda tem que chegar.
+ *
+ * Só o compromisso de fora. Atendimento colado em atendimento é o dia normal de quem
+ * atende, e é o que a grade já mostra como vago.
+ */
+export const FOLGA_DO_COMPROMISSO_MIN = 30;
+
+/** O compromisso alargado pela folga, sem sair do dia (0h a 24h). */
+export function comFolga(o: Ocupado, minutos = FOLGA_DO_COMPROMISSO_MIN): Ocupado {
+  const folga = minutos / 60;
+  return { data: o.data, inicio: Math.max(0, o.inicio - folga), fim: Math.min(24, o.fim + folga) };
+}
+
 const sobrepoe = (aIni: number, aFim: number, b: Ocupado) => aIni < b.fim && b.inicio < aFim;
 
 /**

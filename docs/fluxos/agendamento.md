@@ -9,15 +9,15 @@ Os dois casos de uso mais chamados do produto. Valem igual para o painel e para 
 
 ```
 oferecerHorarios(tenant, {servicoId, de, dias, porDia})
- ├─ 1. o serviço existe e está ativo?          oferecer-horarios.ts:46
+ ├─ 1. o serviço existe e está ativo?          oferecer-horarios.ts:58
  │     é ele que define a DURAÇÃO — sem duração não há o que calcular
- ├─ 2. quais agendas posso consultar?          oferecer-horarios.ts:64
+ ├─ 2. quais agendas posso consultar?          oferecer-horarios.ts:81
  │     interseção de DUAS listas (ver abaixo)
- ├─ 3. uma leitura por agenda, janela inteira  oferecer-horarios.ts:88
+ ├─ 3. uma leitura por agenda, janela inteira  oferecer-horarios.ts:103
  │     registro.listarJanela() → obrigatória, LANÇA se falhar
  │     agenda.listar()         → aditiva, dentro de catch, soma zero se falhar
- └─ 4. calcular o vago, dia a dia              dominio/vagas.ts:58 (função pura)
-       para quando já tem resposta suficiente  oferecer-horarios.ts:110
+ └─ 4. calcular o vago, dia a dia              dominio/vagas.ts:77 (função pura)
+       para quando já tem resposta suficiente  oferecer-horarios.ts:156
 ```
 
 ⚠️ **A ocupação primária saiu do Google e virou a tabela `atendimentos`** (ADR-0009). Antes
@@ -27,26 +27,33 @@ de marcar. As duas leituras têm status diferente de propósito — a do banco l
 lista vazia por erro significa "o dia inteiro está livre"; a do provedor não lança porque
 ausência dele é o estado normal da maioria dos inquilinos.
 
-**A interseção de duas listas** (`:64`) não é redundância — as duas existem por motivos
+**A interseção de duas listas** (`:81`) não é redundância — as duas existem por motivos
 diferentes. `agendasPermitidas` é **segurança**: o inquilino não lê agenda de outro.
 `servico.profissionalIds` é **verdade de negócio**: nem todo mundo faz tudo. Sem a segunda, a
 MAISA ofereceria com quem não sabe fazer o serviço, e o cliente descobriria isso na cadeira.
 
-**Uma leitura por agenda, cobrindo a janela inteira** (`:88`), nunca uma por dia. Sete dias ×
+**Uma leitura por agenda, cobrindo a janela inteira** (`:103`), nunca uma por dia. Sete dias ×
 três profissionais seriam 21 chamadas para responder "tem vaga essa semana?", e o cliente
 desistiria antes.
 
-**Todo evento conta como ocupado** (`:95-100`), inclusive o compromisso pessoal que não nasceu
+**Todo evento conta como ocupado** (`:140-150`), inclusive o compromisso pessoal que não nasceu
 na MAISA. É o ponto: a agenda do dono é a fonte da verdade, então "almoço" bloqueia horário
 igual a um atendimento. Filtrar por marca da MAISA faria ela oferecer exatamente os horários
 que o dono reservou para não ser incomodado.
 
-**Serviço inexistente vira erro, não lista vazia** (`:47`). O agente preenche o id com o que
+**O compromisso de fora ocupa meia hora a mais de cada lado** (06/12/2026, `comFolga` em
+`dominio/vagas.ts`). Sem isso a MAISA oferecia 9h30 para quem sai de uma prova às 9h10, e
+18h30 para quem tem reunião às 19h: livre na agenda, ruim na vida. Vale só para evento sem
+`maisa`; atendimento colado em atendimento continua valendo. Como o `agendar` do WhatsApp
+reconfere o horário por aqui, o horário colado que o cliente pedir também é recusado. A grade
+do painel (`vagasDe` no `store.tsx`) não aplica a folga: lá quem marca é o próprio dono.
+
+**Serviço inexistente vira erro, não lista vazia** (`:59`). O agente preenche o id com o que
 entendeu de uma frase; um id inventado tem que morrer ali, com um erro que ele possa
 transformar em pergunta. Lista vazia ele traduziria para "não tenho vaga" — que é mentira.
 
 Constantes que valem saber, em `dominio/vagas.ts`: passo de 30 min (`:33`), antecedência
-mínima de 30 min (`:40`), teto de 21 dias varridos (`:44`). E `espalhar` (`:99`) escolhe
+mínima de 30 min (`:40`), teto de 21 dias varridos (`:44`), folga de 30 min em volta do compromisso de fora (`:57`). E `espalhar` (`:118`) escolhe
 horários distribuídos em vez dos três primeiros seguidos — oferecer 9h, 9h30 e 10h é oferecer
 uma coisa só.
 
@@ -127,7 +134,7 @@ A análise está em
 
 | Quero mudar | Mexo em |
 |---|---|
-| passo, antecedência, teto de dias | `nucleo/dominio/vagas.ts` |
+| passo, antecedência, teto de dias, folga em volta do compromisso de fora | `nucleo/dominio/vagas.ts` |
 | quantos horários a MAISA oferece | `oferecer-horarios.ts` (`MAX_DIAS_COM_VAGA`, `porDia`) |
 | horário de funcionamento | `nucleo/dominio/expediente.ts` + `RepositorioHorarios` |
 | o que vai no evento criado | `NovoEventoExterno` na porta, e o adaptador que grava |
