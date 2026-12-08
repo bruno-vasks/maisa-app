@@ -124,7 +124,12 @@ describe("o funil", () => {
 
 describe("para quem vai", () => {
   it("sem a variável, vai para o Bruno e para o Contas Inovação — exatamente estes endereços", () => {
-    const padrao = ["bruno.vaskevicius@polijunior.com.br", "contas.inovacao@polijunior.com.br"];
+    const padrao = [
+      "bruno.vaskevicius@polijunior.com.br",
+      "contas.inovacao@polijunior.com.br",
+      "ricardo.moussalli@polijunior.com.br",
+      "joao.araujo@polijunior.com.br",
+    ];
     expect(DESTINATARIOS_PADRAO_DO_AVISO).toEqual(padrao);
     expect(destinatariosDoAviso(undefined)).toEqual(padrao);
     expect(destinatariosDoAviso("")).toEqual(padrao);
@@ -183,10 +188,10 @@ beforeEach(() => {
 });
 
 describe("AvisarNovoCadastro", () => {
-  it("manda ao Bruno e ao Contas Inovação, e marca a conta", async () => {
+  it("manda a todos da lista padrão, e marca a conta", async () => {
     const r = await avisar()(ID, AGORA);
-    expect(r).toEqual({ status: "enviado", enviados: 2, falhas: [] });
-    expect(enviados.map((m) => m.para)).toEqual(["bruno.vaskevicius@polijunior.com.br", "contas.inovacao@polijunior.com.br"]);
+    expect(r).toEqual({ status: "enviado", enviados: DESTINATARIOS_PADRAO_DO_AVISO.length, falhas: [] });
+    expect(enviados.map((m) => m.para)).toEqual([...DESTINATARIOS_PADRAO_DO_AVISO]);
     expect(enviados[0].assunto).toContain("[MAISA] Novo cadastro:");
     expect(contas.get(ID)?.avisadaEm).toBe(AGORA.toISOString());
   });
@@ -202,7 +207,7 @@ describe("AvisarNovoCadastro", () => {
     await caso(ID, AGORA);
     const r = await caso(ID, new Date("2026-10-22T23:16:00Z"));
     expect(r).toEqual({ status: "ja_avisado", enviados: 0, falhas: [] });
-    expect(enviados).toHaveLength(2);
+    expect(enviados).toHaveLength(DESTINATARIOS_PADRAO_DO_AVISO.length);
   });
 
   it("marca ANTES de mandar", async () => {

@@ -25,10 +25,13 @@ import { civilSP, horaDeISO, rotuloBR } from "./tempo";
 
 /** Para quem o aviso vai quando `AVISO_CADASTRO_PARA` não existe. Exatamente estes endereços.
  *  A caixa do Contas Inovação entrou em 06/12/2026, pedido do Bruno: o pessoal de lá também
- *  acompanha quantas contas a MAISA está trazendo. */
+ *  acompanha quantas contas a MAISA está trazendo. O Ricardo Moussalli e o João Pedro Araujo,
+ *  do comercial da Poli Júnior, entraram em 08/12/2026: são eles que acompanham quem chega. */
 export const DESTINATARIOS_PADRAO_DO_AVISO: readonly string[] = [
   "bruno.vaskevicius@polijunior.com.br",
   "contas.inovacao@polijunior.com.br",
+  "ricardo.moussalli@polijunior.com.br",
+  "joao.araujo@polijunior.com.br",
 ];
 
 /**
